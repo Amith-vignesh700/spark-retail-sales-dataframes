@@ -1,0 +1,166 @@
+Input schema and first rows
+root
+ |-- transaction_id: string (nullable = true)
+ |-- product_name: string (nullable = true)
+ |-- category: string (nullable = true)
+ |-- store_location: string (nullable = true)
+ |-- quantity_sold: string (nullable = true)
+ |-- unit_price: string (nullable = true)
+ |-- transaction_date: string (nullable = true)
+
++--------------+------------+-----------+--------------+-------------+----------+----------------+
+|transaction_id|product_name|category   |store_location|quantity_sold|unit_price|transaction_date|
++--------------+------------+-----------+--------------+-------------+----------+----------------+
+|TX001         |Keyboard    |Accessories|Delhi         |4            |1200.00   |2026-08-01      |
+|TX002         |Mouse       |Accessories|Delhi         |10           |650.00    |2026-08-01      |
+|TX003         |Monitor     |Displays   |Delhi         |2            |14500.00  |2026-08-02      |
+|TX004         |USB Hub     |Accessories|Noida         |9            |850.00    |2026-08-02      |
+|TX005         |Headphones  |Audio      |Noida         |6            |2200.00   |2026-08-03      |
++--------------+------------+-----------+--------------+-------------+----------+----------------+
+only showing top 5 rows
+Rejected records: 4
++--------------+---------------------------+
+|transaction_id|issues                     |
++--------------+---------------------------+
+|TX025         |missing store location     |
+|TX026         |missing or invalid quantity|
+|TX027         |missing or invalid price   |
+|TX028         |missing or invalid date    |
++--------------+---------------------------+
+
+Validated schema and total sales per transaction
+root
+ |-- transaction_id: string (nullable = true)
+ |-- product_name: string (nullable = true)
+ |-- category: string (nullable = true)
+ |-- store_location: string (nullable = true)
+ |-- units: integer (nullable = true)
+ |-- price_inr: decimal(12,2) (nullable = true)
+ |-- sale_date: date (nullable = true)
+ |-- sales_inr: decimal(23,2) (nullable = true)
+
++--------------+------------+-----------+--------------+-----+---------+----------+---------+
+|transaction_id|product_name|category   |store_location|units|price_inr|sale_date |sales_inr|
++--------------+------------+-----------+--------------+-----+---------+----------+---------+
+|TX001         |Keyboard    |Accessories|Delhi         |4    |1200.00  |2026-08-01|4800.00  |
+|TX002         |Mouse       |Accessories|Delhi         |10   |650.00   |2026-08-01|6500.00  |
+|TX003         |Monitor     |Displays   |Delhi         |2    |14500.00 |2026-08-02|29000.00 |
+|TX004         |USB Hub     |Accessories|Noida         |9    |850.00   |2026-08-02|7650.00  |
+|TX005         |Headphones  |Audio      |Noida         |6    |2200.00  |2026-08-03|13200.00 |
+|TX006         |Speaker     |Audio      |Gurugram      |3    |4100.00  |2026-08-03|12300.00 |
+|TX007         |Webcam      |Accessories|Gurugram      |5    |1850.00  |2026-08-04|9250.00  |
+|TX008         |Monitor     |Displays   |Gurugram      |3    |13999.50 |2026-08-04|41998.50 |
+|TX009         |Mouse       |Accessories|Noida         |8    |600.00   |2026-08-05|4800.00  |
+|TX010         |Keyboard    |Accessories|Noida         |7    |1250.00  |2026-08-05|8750.00  |
+|TX011         |Projector   |Displays   |Delhi         |1    |30500.00 |2026-08-06|30500.00 |
+|TX012         |Headphones  |Audio      |Delhi         |4    |2400.00  |2026-08-06|9600.00  |
+|TX013         |USB Hub     |Accessories|Gurugram      |12   |800.00   |2026-08-07|9600.00  |
+|TX014         |Speaker     |Audio      |Noida         |2    |3900.00  |2026-08-07|7800.00  |
+|TX015         |Monitor     |Displays   |Delhi         |1    |15000.00 |2026-08-08|15000.00 |
+|TX016         |Webcam      |Accessories|Noida         |4    |2000.00  |2026-08-08|8000.00  |
+|TX017         |Mouse       |Accessories|Gurugram      |6    |625.50   |2026-08-09|3753.00  |
+|TX018         |Keyboard    |Accessories|Gurugram      |8    |1250.00  |2026-08-09|10000.00 |
+|TX019         |Headphones  |Audio      |Delhi         |9    |2250.00  |2026-08-10|20250.00 |
+|TX020         |Speaker     |Audio      |Delhi         |5    |4000.00  |2026-08-10|20000.00 |
+|TX021         |Projector   |Displays   |Noida         |2    |29000.00 |2026-08-11|58000.00 |
+|TX022         |Monitor     |Displays   |Noida         |4    |13250.00 |2026-08-11|53000.00 |
+|TX023         |USB Hub     |Accessories|Delhi         |4    |950.00   |2026-08-12|3800.00  |
+|TX024         |Webcam      |Accessories|Delhi         |6    |1800.00  |2026-08-12|10800.00 |
++--------------+------------+-----------+--------------+-----+---------+----------+---------+
+
+New jobs after defining category transformations: 0
+Category query execution plan
+== Parsed Logical Plan ==
+'Sort ['category ASC NULLS FIRST], true
++- Aggregate [category#56], [category#56, sum(sales_inr#106) AS revenue_inr#166]
+   +- Project [transaction_id#54, product_name#55, category#56, store_location#57, units#58, price_inr#59, sale_date#60, (cast(units#58 as decimal(10,0)) * price_inr#59) AS sales_inr#106]
+      +- Project [transaction_id#54, product_name#55, category#56, store_location#57, units#58, price_inr#59, sale_date#60]
+         +- Filter (issues#61 = )
+            +- Project [transaction_id#54, product_name#55, category#56, store_location#57, quantity_sold#21, unit_price#22, transaction_date#23, units#58, price_inr#59, sale_date#60, concat_ws(; , CASE WHEN isnull(transaction_id#54) THEN missing transaction ID END, CASE WHEN isnull(product_name#55) THEN missing product END, CASE WHEN isnull(category#56) THEN missing category END, CASE WHEN isnull(store_location#57) THEN missing store location END, CASE WHEN (isnull(units#58) OR (units#58 <= 0)) THEN missing or invalid quantity END, CASE WHEN (isnull(price_inr#59) OR (price_inr#59 <= cast(cast(0 as decimal(1,0)) as decimal(12,2)))) THEN missing or invalid price END, CASE WHEN isnull(sale_date#60) THEN missing or invalid date END) AS issues#61]
+               +- Project [transaction_id#54, product_name#55, category#56, store_location#57, quantity_sold#21, unit_price#22, transaction_date#23, try_cast(quantity_sold#21 as int) AS units#58, try_cast(unit_price#22 as decimal(12,2)) AS price_inr#59, try_cast(transaction_date#23 as date) AS sale_date#60]
+                  +- Project [transaction_id#54, product_name#55, category#56, nullif(trim(store_location#20, None), ) AS store_location#57, quantity_sold#21, unit_price#22, transaction_date#23]
+                     +- Project [transaction_id#54, product_name#55, nullif(trim(category#19, None), ) AS category#56, store_location#20, quantity_sold#21, unit_price#22, transaction_date#23]
+                        +- Project [transaction_id#54, nullif(trim(product_name#18, None), ) AS product_name#55, category#19, store_location#20, quantity_sold#21, unit_price#22, transaction_date#23]
+                           +- Project [nullif(trim(transaction_id#17, None), ) AS transaction_id#54, product_name#18, category#19, store_location#20, quantity_sold#21, unit_price#22, transaction_date#23]
+                              +- Relation [transaction_id#17,product_name#18,category#19,store_location#20,quantity_sold#21,unit_price#22,transaction_date#23] csv
+
+== Analyzed Logical Plan ==
+category: string, revenue_inr: decimal(33,2)
+Sort [category#56 ASC NULLS FIRST], true
++- Aggregate [category#56], [category#56, sum(sales_inr#106) AS revenue_inr#166]
+   +- Project [transaction_id#54, product_name#55, category#56, store_location#57, units#58, price_inr#59, sale_date#60, (cast(units#58 as decimal(10,0)) * price_inr#59) AS sales_inr#106]
+      +- Project [transaction_id#54, product_name#55, category#56, store_location#57, units#58, price_inr#59, sale_date#60]
+         +- Filter (issues#61 = )
+            +- Project [transaction_id#54, product_name#55, category#56, store_location#57, quantity_sold#21, unit_price#22, transaction_date#23, units#58, price_inr#59, sale_date#60, concat_ws(; , CASE WHEN isnull(transaction_id#54) THEN missing transaction ID END, CASE WHEN isnull(product_name#55) THEN missing product END, CASE WHEN isnull(category#56) THEN missing category END, CASE WHEN isnull(store_location#57) THEN missing store location END, CASE WHEN (isnull(units#58) OR (units#58 <= 0)) THEN missing or invalid quantity END, CASE WHEN (isnull(price_inr#59) OR (price_inr#59 <= cast(cast(0 as decimal(1,0)) as decimal(12,2)))) THEN missing or invalid price END, CASE WHEN isnull(sale_date#60) THEN missing or invalid date END) AS issues#61]
+               +- Project [transaction_id#54, product_name#55, category#56, store_location#57, quantity_sold#21, unit_price#22, transaction_date#23, try_cast(quantity_sold#21 as int) AS units#58, try_cast(unit_price#22 as decimal(12,2)) AS price_inr#59, try_cast(transaction_date#23 as date) AS sale_date#60]
+                  +- Project [transaction_id#54, product_name#55, category#56, nullif(trim(store_location#20, None), ) AS store_location#57, quantity_sold#21, unit_price#22, transaction_date#23]
+                     +- Project [transaction_id#54, product_name#55, nullif(trim(category#19, None), ) AS category#56, store_location#20, quantity_sold#21, unit_price#22, transaction_date#23]
+                        +- Project [transaction_id#54, nullif(trim(product_name#18, None), ) AS product_name#55, category#19, store_location#20, quantity_sold#21, unit_price#22, transaction_date#23]
+                           +- Project [nullif(trim(transaction_id#17, None), ) AS transaction_id#54, product_name#18, category#19, store_location#20, quantity_sold#21, unit_price#22, transaction_date#23]
+                              +- Relation [transaction_id#17,product_name#18,category#19,store_location#20,quantity_sold#21,unit_price#22,transaction_date#23] csv
+
+== Optimized Logical Plan ==
+Sort [category#56 ASC NULLS FIRST], true
++- Aggregate [category#56], [category#56, sum(sales_inr#106) AS revenue_inr#166]
+   +- Project [if ((_common_expr_2#178 = )) null else _common_expr_2#178 AS category#56, (cast(try_cast(quantity_sold#21 as int) as decimal(10,0)) * try_cast(unit_price#22 as decimal(12,2))) AS sales_inr#106]
+      +- Project [quantity_sold#21, unit_price#22, trim(category#19, None) AS _common_expr_2#178]
+         +- Filter (concat_ws(; , CASE WHEN if ((trim(transaction_id#17, None) = )) true else isnull(trim(transaction_id#17, None)) THEN missing transaction ID END, CASE WHEN if ((trim(product_name#18, None) = )) true else isnull(trim(product_name#18, None)) THEN missing product END, CASE WHEN if ((trim(category#19, None) = )) true else isnull(trim(category#19, None)) THEN missing category END, CASE WHEN if ((trim(store_location#20, None) = )) true else isnull(trim(store_location#20, None)) THEN missing store location END, CASE WHEN (isnull(try_cast(quantity_sold#21 as int)) OR (try_cast(quantity_sold#21 as int) <= 0)) THEN missing or invalid quantity END, CASE WHEN (isnull(try_cast(unit_price#22 as decimal(12,2))) OR (try_cast(unit_price#22 as decimal(12,2)) <= 0.00)) THEN missing or invalid price END, CASE WHEN isnull(try_cast(transaction_date#23 as date)) THEN missing or invalid date END) = )
+            +- Relation [transaction_id#17,product_name#18,category#19,store_location#20,quantity_sold#21,unit_price#22,transaction_date#23] csv
+
+== Physical Plan ==
+AdaptiveSparkPlan isFinalPlan=false
++- Sort [category#56 ASC NULLS FIRST], true, 0
+   +- Exchange rangepartitioning(category#56 ASC NULLS FIRST, 4), ENSURE_REQUIREMENTS, [plan_id=227]
+      +- HashAggregate(keys=[category#56], functions=[sum(sales_inr#106)], output=[category#56, revenue_inr#166])
+         +- Exchange hashpartitioning(category#56, 4), ENSURE_REQUIREMENTS, [plan_id=224]
+            +- HashAggregate(keys=[category#56], functions=[partial_sum(sales_inr#106)], output=[category#56, sum#182, isEmpty#183])
+               +- Project [if ((_common_expr_2#178 = )) null else _common_expr_2#178 AS category#56, (cast(try_cast(quantity_sold#21 as int) as decimal(10,0)) * try_cast(unit_price#22 as decimal(12,2))) AS sales_inr#106]
+                  +- Project [quantity_sold#21, unit_price#22, trim(category#19, None) AS _common_expr_2#178]
+                     +- Filter (concat_ws(; , CASE WHEN if ((trim(transaction_id#17, None) = )) true else isnull(trim(transaction_id#17, None)) THEN missing transaction ID END, CASE WHEN if ((trim(product_name#18, None) = )) true else isnull(trim(product_name#18, None)) THEN missing product END, CASE WHEN if ((trim(category#19, None) = )) true else isnull(trim(category#19, None)) THEN missing category END, CASE WHEN if ((trim(store_location#20, None) = )) true else isnull(trim(store_location#20, None)) THEN missing store location END, CASE WHEN (isnull(try_cast(quantity_sold#21 as int)) OR (try_cast(quantity_sold#21 as int) <= 0)) THEN missing or invalid quantity END, CASE WHEN (isnull(try_cast(unit_price#22 as decimal(12,2))) OR (try_cast(unit_price#22 as decimal(12,2)) <= 0.00)) THEN missing or invalid price END, CASE WHEN isnull(try_cast(transaction_date#23 as date)) THEN missing or invalid date END) = )
+                        +- FileScan csv [transaction_id#17,product_name#18,category#19,store_location#20,quantity_sold#21,unit_price#22,transaction_date#23] Batched: false, DataFilters: [(concat_ws(; , CASE WHEN if ((trim(transaction_id#17, None) = )) true else isnull(trim(transacti..., Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/workspace/scratch/9ade2824008c/work/2/data/sales.csv], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<transaction_id:string,product_name:string,category:string,store_location:string,quantity_s...
+
+Revenue by category
+Accessories: INR 87,703.00
+Audio: INR 83,150.00
+Displays: INR 227,498.50
+New jobs after collecting category revenue: 4
+Top five products by units sold
++------------+-----------+
+|product_name|total_units|
++------------+-----------+
+|     USB Hub|         25|
+|       Mouse|         24|
+|  Headphones|         19|
+|    Keyboard|         19|
+|      Webcam|         15|
++------------+-----------+
+only showing top 5 rows
+Revenue by store location
++--------------+-----------+
+|store_location|revenue_inr|
++--------------+-----------+
+|         Noida|  161200.00|
+|         Delhi|  150250.00|
+|      Gurugram|   86901.50|
++--------------+-----------+
+
+Transactions above INR 10,000
++--------------+------------+-----------+--------------+-----+---------+----------+---------+
+|transaction_id|product_name|category   |store_location|units|price_inr|sale_date |sales_inr|
++--------------+------------+-----------+--------------+-----+---------+----------+---------+
+|TX021         |Projector   |Displays   |Noida         |2    |29000.00 |2026-08-11|58000.00 |
+|TX022         |Monitor     |Displays   |Noida         |4    |13250.00 |2026-08-11|53000.00 |
+|TX008         |Monitor     |Displays   |Gurugram      |3    |13999.50 |2026-08-04|41998.50 |
+|TX011         |Projector   |Displays   |Delhi         |1    |30500.00 |2026-08-06|30500.00 |
+|TX003         |Monitor     |Displays   |Delhi         |2    |14500.00 |2026-08-02|29000.00 |
+|TX019         |Headphones  |Audio      |Delhi         |9    |2250.00  |2026-08-10|20250.00 |
+|TX020         |Speaker     |Audio      |Delhi         |5    |4000.00  |2026-08-10|20000.00 |
+|TX015         |Monitor     |Displays   |Delhi         |1    |15000.00 |2026-08-08|15000.00 |
+|TX005         |Headphones  |Audio      |Noida         |6    |2200.00  |2026-08-03|13200.00 |
+|TX006         |Speaker     |Audio      |Gurugram      |3    |4100.00  |2026-08-03|12300.00 |
+|TX024         |Webcam      |Accessories|Delhi         |6    |1800.00  |2026-08-12|10800.00 |
++--------------+------------+-----------+--------------+-----+---------+----------+---------+
+
+RDD and DataFrame category totals agree.
+Spark UI: http://localhost:4082
+Press Enter to stop Spark.
